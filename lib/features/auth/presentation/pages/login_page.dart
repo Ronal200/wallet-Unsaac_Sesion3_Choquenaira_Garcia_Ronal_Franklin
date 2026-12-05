@@ -10,7 +10,7 @@ import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.d
 
 import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dart';
 
-import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_validators.dart';
+import 'package:wallet_unsaac/features/auth/presentation/utils/auth_validators.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.dart';
 
