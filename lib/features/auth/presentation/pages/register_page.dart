@@ -9,6 +9,9 @@ import 'package:wallet_unsaac/features/auth/presentation/utils/auth_validators.d
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.dart';
 
+import 'package:go_router/go_router.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
+
 /// Pantalla de registro de una cuenta nueva.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -48,10 +51,10 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _close() {
-    final navigator = Navigator.of(context);
-
-    if (navigator.canPop()) {
-      navigator.pop();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.goNamed(AppRoutes.loginName);
     }
   }
 

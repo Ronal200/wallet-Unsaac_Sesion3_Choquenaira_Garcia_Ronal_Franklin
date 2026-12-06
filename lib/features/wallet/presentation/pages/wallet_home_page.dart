@@ -25,12 +25,11 @@ import 'package:wallet_unsaac/features/wallet/presentation/widgets/edit_movement
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 
+import 'package:go_router/go_router.dart';
+
 /// Colores disponibles para personalizar la aplicación.
 class _SeedColorOption {
-  const _SeedColorOption({
-    required this.name,
-    required this.color,
-  });
+  const _SeedColorOption({required this.name, required this.color});
 
   final String name;
   final Color color;
@@ -41,11 +40,7 @@ class _SeedColorOption {
 /// [user] es el usuario autenticado. Es opcional para poder construir
 /// la pantalla de forma aislada en pruebas; AuthGate siempre lo entrega.
 class WalletHomePage extends StatelessWidget {
-  const WalletHomePage({
-    super.key,
-    required this.firebaseStatus,
-    this.user,
-  });
+  const WalletHomePage({super.key, required this.firebaseStatus, this.user});
 
   final FirebaseStatus firebaseStatus;
   final AuthUser? user;
@@ -54,26 +49,11 @@ class WalletHomePage extends StatelessWidget {
       'Ronal Franklin Choquenaira Garcia';
 
   static const List<_SeedColorOption> _seedColors = [
-    _SeedColorOption(
-      name: 'Granate',
-      color: Color(0xFF7A1F2B),
-    ),
-    _SeedColorOption(
-      name: 'Azul',
-      color: Color(0xFF1565C0),
-    ),
-    _SeedColorOption(
-      name: 'Verde',
-      color: Color(0xFF2E7D32),
-    ),
-    _SeedColorOption(
-      name: 'Morado',
-      color: Color(0xFF7B1FA2),
-    ),
-    _SeedColorOption(
-      name: 'Turquesa',
-      color: Color(0xFF00897B),
-    ),
+    _SeedColorOption(name: 'Granate', color: Color(0xFF7A1F2B)),
+    _SeedColorOption(name: 'Azul', color: Color(0xFF1565C0)),
+    _SeedColorOption(name: 'Verde', color: Color(0xFF2E7D32)),
+    _SeedColorOption(name: 'Morado', color: Color(0xFF7B1FA2)),
+    _SeedColorOption(name: 'Turquesa', color: Color(0xFF00897B)),
   ];
 
   void _showComingSoon(BuildContext context, String feature) {
@@ -88,16 +68,11 @@ class WalletHomePage extends StatelessWidget {
   }
 
   void _reload(BuildContext context) {
-    context.read<MovementsBloc>().add(
-          const MovementsStarted(),
-        );
+    context.read<MovementsBloc>().add(const MovementsStarted());
   }
 
   /// Muestra un mensaje de error con opción para reintentar.
-  void _showFailureSnackBar(
-    BuildContext context,
-    MovementsState state,
-  ) {
+  void _showFailureSnackBar(BuildContext context, MovementsState state) {
     if (state is! MovementsFailure) return;
 
     final bloc = context.read<MovementsBloc>();
@@ -168,9 +143,7 @@ class WalletHomePage extends StatelessWidget {
     if (!context.mounted) return;
     if (name == null || name == current.displayName) return;
 
-    context.read<AuthBloc>().add(
-          AuthDisplayNameChanged(name),
-        );
+    context.read<AuthBloc>().add(AuthDisplayNameChanged(name));
   }
 
   /// Confirma y ejecuta el cierre de sesión.
@@ -179,14 +152,9 @@ class WalletHomePage extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          icon: const Icon(
-            Icons.logout_rounded,
-            size: 36,
-          ),
+          icon: const Icon(Icons.logout_rounded, size: 36),
           title: const Text('Cerrar sesión'),
-          content: const Text(
-            '¿Estás seguro de que deseas cerrar tu sesión?',
-          ),
+          content: const Text('¿Estás seguro de que deseas cerrar tu sesión?'),
           actions: [
             TextButton(
               onPressed: () {
@@ -208,9 +176,7 @@ class WalletHomePage extends StatelessWidget {
     if (!context.mounted) return;
 
     if (confirmed == true) {
-      context.read<AuthBloc>().add(
-            const AuthLogoutRequested(),
-          );
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
     }
   }
 
@@ -246,9 +212,7 @@ class WalletHomePage extends StatelessWidget {
     if (!context.mounted) return;
 
     if (confirmed == true) {
-      context.read<MovementsBloc>().add(
-            const MovementsCleared(),
-          );
+      context.read<MovementsBloc>().add(const MovementsCleared());
     }
   }
 
@@ -267,9 +231,9 @@ class WalletHomePage extends StatelessWidget {
               children: [
                 Text(
                   'Personalizar color',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -293,9 +257,9 @@ class WalletHomePage extends StatelessWidget {
                               return InkWell(
                                 customBorder: const CircleBorder(),
                                 onTap: () {
-                                  context
-                                      .read<ThemeCubit>()
-                                      .setSeedColor(option.color);
+                                  context.read<ThemeCubit>().setSeedColor(
+                                    option.color,
+                                  );
                                   Navigator.pop(sheetContext);
                                 },
                                 child: Container(
@@ -306,9 +270,9 @@ class WalletHomePage extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: selected
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
+                                          ? Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface
                                           : Colors.transparent,
                                       width: 3,
                                     ),
@@ -363,10 +327,7 @@ class WalletHomePage extends StatelessWidget {
             ),
           )
         else
-          Icon(
-            Icons.account_balance_wallet_rounded,
-            color: scheme.primary,
-          ),
+          Icon(Icons.account_balance_wallet_rounded, color: scheme.primary),
         const SizedBox(width: 10),
         Flexible(
           child: Column(
@@ -377,10 +338,7 @@ class WalletHomePage extends StatelessWidget {
                 'Wallet UNSAAC',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 20,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
               ),
               if (account != null)
                 Text(
@@ -458,6 +416,7 @@ class WalletHomePage extends StatelessWidget {
                         break;
                     }
                   },
+
                   ///
                   itemBuilder: (context) => [
                     if (hasUser) ...const [
@@ -477,12 +436,9 @@ class WalletHomePage extends StatelessWidget {
                       value: 'clear',
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.delete_sweep_outlined,
-                            color: Colors.red,
-                          ),
+                          Icon(Icons.delete_sweep_outlined, color: Colors.red),
                           SizedBox(width: 12),
-                          Flexible(child:Text('Vaciar historial')),
+                          Flexible(child: Text('Vaciar historial')),
                         ],
                       ),
                     ),
@@ -511,31 +467,27 @@ class WalletHomePage extends StatelessWidget {
                 builder: (context, state) {
                   return switch (state) {
                     MovementsInitial() || MovementsLoading() => const Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircularProgressIndicator(),
-                            SizedBox(height: 16),
-                            Text('Cargando saldo...'),
-                          ],
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text('Cargando saldo...'),
+                        ],
                       ),
+                    ),
                     MovementsFailure(:final message, :final lastReady) =>
                       lastReady == null
                           ? _ErrorView(
                               message: message,
                               onRetry: () => _reload(context),
                             )
-                          : _buildContent(
-                              context,
-                              lastReady,
-                              privacyState,
-                            ),
+                          : _buildContent(context, lastReady, privacyState),
                     MovementsReady ready => _buildContent(
-                        context,
-                        ready,
-                        privacyState,
-                      ),
+                      context,
+                      ready,
+                      privacyState,
+                    ),
                   };
                 },
               ),
@@ -567,10 +519,7 @@ class _MovementsView extends StatelessWidget {
   final VoidCallback onTogglePrivacy;
   final ValueChanged<String> onComingSoon;
 
-  void _addDemoMovement(
-    BuildContext context,
-    MovementType type,
-  ) {
+  void _addDemoMovement(BuildContext context, MovementType type) {
     final now = DateTime.now();
     final isIncome = type == MovementType.income;
 
@@ -583,32 +532,20 @@ class _MovementsView extends StatelessWidget {
       date: now,
     );
 
-    context.read<MovementsBloc>().add(
-          MovementAdded(movement),
-        );
+    context.read<MovementsBloc>().add(MovementAdded(movement));
   }
 
-  Future<void> _editMovement(
-    BuildContext context,
-    Movement movement,
-  ) async {
+  Future<void> _editMovement(BuildContext context, Movement movement) async {
     final edited = await EditMovementDialog.show(context, movement);
 
     if (!context.mounted) return;
     if (edited == null || edited == movement) return;
 
-    context.read<MovementsBloc>().add(
-          MovementUpdated(edited),
-        );
+    context.read<MovementsBloc>().add(MovementUpdated(edited));
   }
 
-  void _deleteMovement(
-    BuildContext context,
-    Movement movement,
-  ) {
-    context.read<MovementsBloc>().add(
-          MovementRemoved(movement.id),
-        );
+  void _deleteMovement(BuildContext context, Movement movement) {
+    context.read<MovementsBloc>().add(MovementRemoved(movement.id));
   }
 
   @override
@@ -628,9 +565,7 @@ class _MovementsView extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Este es el resumen de tus finanzas en noviembre de 2026.',
-          style: TextStyle(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 20),
         BalanceCard(
@@ -664,9 +599,7 @@ class _MovementsView extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         if (isSaving) ...[
-          const LinearProgressIndicator(
-            semanticsLabel: 'Guardando movimiento',
-          ),
+          const LinearProgressIndicator(semanticsLabel: 'Guardando movimiento'),
           const SizedBox(height: 6),
           Text(
             'Guardando…',
@@ -736,10 +669,7 @@ class _FilterBar extends StatelessWidget {
           child: SegmentedButton<MovementFilter>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(
-                value: MovementFilter.all,
-                label: Text('Todos'),
-              ),
+              ButtonSegment(value: MovementFilter.all, label: Text('Todos')),
               ButtonSegment(
                 value: MovementFilter.income,
                 label: Text('Ingresos'),
@@ -752,8 +682,8 @@ class _FilterBar extends StatelessWidget {
             selected: {filter},
             onSelectionChanged: (selection) {
               context.read<MovementsBloc>().add(
-                    MovementsFilterChanged(selection.first),
-                  );
+                MovementsFilterChanged(selection.first),
+              );
             },
           ),
         );
@@ -793,19 +723,27 @@ class _MovementList extends StatelessWidget {
 
         return Column(
           children: [
-            for (final movement in movements) ...[
-              MovementTile(
-                movement: movement,
-                hideAmount: hideAmount,
-                onEdit: () {
-                  onEdit(movement);
-                },
-                onDelete: () {
-                  onDelete(movement);
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
+            const SizedBox(height: 4),
+            if (movements.isEmpty)
+              const _EmptyMovements()
+            else
+              for (final movement in movements) ...[
+                MovementTile(
+                  movement: movement,
+                  hideAmount: hideAmount,
+                  onTap: () => context.pushNamed(
+                    'movementDetail',
+                    pathParameters: {'id': movement.id},
+                  ),
+                  onEdit: () {
+                    onEdit(movement);
+                  },
+                  onDelete: () => context.read<MovementsBloc>().add(
+                    MovementRemoved(movement.id),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
           ],
         );
       },
@@ -815,10 +753,7 @@ class _MovementList extends StatelessWidget {
 
 /// Vista de error.
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -833,11 +768,7 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 56,
-              color: scheme.error,
-            ),
+            Icon(Icons.cloud_off_rounded, size: 56, color: scheme.error),
             const SizedBox(height: 16),
             Text(
               message,
@@ -848,9 +779,7 @@ class _ErrorView extends StatelessWidget {
             Text(
               'Revisa la conexión y vuelve a intentarlo.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -867,9 +796,7 @@ class _ErrorView extends StatelessWidget {
 
 /// Vista cuando no existen movimientos.
 class _EmptyMovements extends StatelessWidget {
-  const _EmptyMovements({
-    this.message = 'Todavía no registraste movimientos.',
-  });
+  const _EmptyMovements({this.message = 'Todavía no registraste movimientos.'});
 
   final String message;
 
