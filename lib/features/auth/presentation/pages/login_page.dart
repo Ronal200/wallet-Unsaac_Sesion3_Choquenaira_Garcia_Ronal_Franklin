@@ -1,18 +1,20 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:wallet_unsaac/core/config/demo_credentials.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
 
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
 
-import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dart';
-
 import 'package:wallet_unsaac/features/auth/presentation/utils/auth_validators.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/forgot_password_dialog.dart';
+
+import 'package:go_router/go_router.dart';
 
 /// Pantalla de inicio de sesión.
 ///
@@ -47,26 +49,18 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-
     context.read<AuthBloc>().add(
-          AuthLoginRequested(
-            email: _email.text.trim(),
-            password: _password.text,
-          ),
-        );
+      AuthLoginRequested(
+        email: _email.text.trim(),
+        password: _password.text,
+      ),
+    );
   }
 
   Future<void> _openRegister() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const RegisterPage(),
-      ),
-    );
+    await context.pushNamed(AppRoutes.registerName);
   }
 
   /// Reto 1: pide el correo y envía el evento de recuperación.
@@ -79,8 +73,8 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted || email == null) return;
 
     context.read<AuthBloc>().add(
-          AuthPasswordResetRequested(email: email),
-        );
+      AuthPasswordResetRequested(email: email),
+    );
   }
 
   @override
