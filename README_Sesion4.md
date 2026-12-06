@@ -11,7 +11,7 @@ Aplicativo de finanzas personales desarrollado en Flutter para el curso **Desarr
 | Sesión | 4 — Navegación protegida con GoRouter |
 | Entregable | D2 — flujo de autenticación completo con rutas protegidas y pruebas |
 | Rama | `sesion-04` |
-| Link repositorio|https://github.com/Ronal200/wallet-Unsaac_Sesion3_Choquenaira_Garcia_Ronal_Franklin|
+| Link repositorio|[https://github.com/Ronal200/wallet-Unsaac_Sesion3_Choquenaira_Garcia_Ronal_Franklin](https://github.com/Ronal200/wallet-Unsaac_Sesion3_Choquenaira_Garcia_Ronal_Franklin/tree/sesion-04)|
 
 ## 1. Objetivo de la sesión
 
