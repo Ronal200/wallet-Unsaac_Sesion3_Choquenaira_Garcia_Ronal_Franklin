@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -18,6 +17,9 @@ import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_pag
 ///
 /// También escucha los errores de movimientos para que los SnackBars
 /// puedan mostrarse aunque WalletHomePage todavía no esté construida.
+///
+/// Cuando la sesión expira (Reto 3) cierra las rutas abiertas y muestra
+/// un SnackBar con la acción «Volver a iniciar sesión».
 class AuthGate extends StatelessWidget {
   const AuthGate({
     super.key,
@@ -44,11 +46,31 @@ class AuthGate extends StatelessWidget {
 
         if (message == null) return;
 
+        final expired = state is AuthUnauthenticated && state.sessionExpired;
+        final navigator = Navigator.of(context);
+
+        // Si la sesión expira con diálogos o pantallas abiertas,
+        // se vuelve a la raíz para que el usuario vea el acceso.
+        if (expired) {
+          navigator.popUntil((route) => route.isFirst);
+        }
+
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
               content: Text(message),
+              duration: expired
+                  ? const Duration(seconds: 8)
+                  : const Duration(seconds: 4),
+              action: expired
+                  ? SnackBarAction(
+                      label: 'Volver a iniciar sesión',
+                      onPressed: () {
+                        navigator.popUntil((route) => route.isFirst);
+                      },
+                    )
+                  : null,
             ),
           );
       },
@@ -75,17 +97,14 @@ class AuthGate extends StatelessWidget {
             );
         },
         child: BlocBuilder<AuthBloc, AuthState>(
-          buildWhen: (previous, current) =>
-              current is! AuthLoading,
+          buildWhen: (previous, current) => current is! AuthLoading,
           builder: (context, state) {
             return switch (state) {
-              AuthInitial() || AuthLoading() =>
-                const _AuthSplash(),
-
-              AuthAuthenticated() => WalletHomePage(
+              AuthInitial() || AuthLoading() => const _AuthSplash(),
+              AuthAuthenticated(:final user) => WalletHomePage(
                   firebaseStatus: firebaseStatus,
+                  user: user,
                 ),
-
               AuthUnauthenticated() => LoginPage(
                   showDemoHint: !firebaseStatus.isReady,
                 ),
@@ -122,10 +141,7 @@ class _AuthSplash extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               'Wallet UNSAAC',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
             ),

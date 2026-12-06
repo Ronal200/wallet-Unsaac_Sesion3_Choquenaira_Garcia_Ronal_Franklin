@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,6 +12,7 @@ import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dar
 import 'package:wallet_unsaac/features/auth/presentation/utils/auth_validators.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/forgot_password_dialog.dart';
 
 /// Pantalla de inicio de sesión.
 ///
@@ -31,14 +31,11 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final GlobalKey<FormState> _formKey =
-      GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _email =
-      TextEditingController();
+  final TextEditingController _email = TextEditingController();
 
-  final TextEditingController _password =
-      TextEditingController();
+  final TextEditingController _password = TextEditingController();
 
   bool _obscurePassword = true;
 
@@ -57,11 +54,11 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
 
     context.read<AuthBloc>().add(
-      AuthLoginRequested(
-        email: _email.text.trim(),
-        password: _password.text,
-      ),
-    );
+          AuthLoginRequested(
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
+        );
   }
 
   Future<void> _openRegister() async {
@@ -70,6 +67,20 @@ class _LoginPageState extends State<LoginPage> {
         builder: (_) => const RegisterPage(),
       ),
     );
+  }
+
+  /// Reto 1: pide el correo y envía el evento de recuperación.
+  Future<void> _forgotPassword() async {
+    final email = await ForgotPasswordDialog.show(
+      context,
+      initialEmail: _email.text.trim(),
+    );
+
+    if (!mounted || email == null) return;
+
+    context.read<AuthBloc>().add(
+          AuthPasswordResetRequested(email: email),
+        );
   }
 
   @override
@@ -113,9 +124,7 @@ class _LoginPageState extends State<LoginPage> {
               ],
               validator: AuthValidators.email,
             ),
-
             const SizedBox(height: 14),
-
             AuthFormField(
               fieldKey: const Key('login_password'),
               controller: _password,
@@ -144,18 +153,22 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
-
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('login_forgot'),
+                onPressed: _forgotPassword,
+                child: const Text('¿Olvidaste tu contraseña?'),
+              ),
+            ),
             if (widget.showDemoHint) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
               _DemoHint(scheme: scheme),
             ],
-
             const SizedBox(height: 20),
-
             BlocBuilder<AuthBloc, AuthState>(
               buildWhen: (previous, current) =>
-                  (previous is AuthLoading) !=
-                  (current is AuthLoading),
+                  (previous is AuthLoading) != (current is AuthLoading),
               builder: (context, state) {
                 final isLoading = state is AuthLoading;
 

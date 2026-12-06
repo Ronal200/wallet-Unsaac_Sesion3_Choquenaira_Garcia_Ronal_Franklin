@@ -92,8 +92,8 @@ flutter analyze
 flutter test
 ```
 * Resultado de flutter analyze:  test
-00:09 +59: All tests passed!  
-* Pruebas aprobadas: +59
+00:28 +85: All tests passed!   
+* Pruebas aprobadas: +85
 * Fecha de verificación: 05/12/2026
 
 
@@ -114,9 +114,70 @@ Marca cada punto únicamente después de comprobarlo en el proyecto:
 ## 8. Retos de ampliacion
 
 ## 8.1. Reto 1 — Recuperación de contraseña (básico)
-## 8.2. Reto 2 — Perfil con nombre para mostrar (intermedio)
-## 8.3. Reto 3 — Mensajes de sesión y expiración (avanzado) 
 
+
+**Qué hace:** el login tiene el enlace «¿Olvidaste tu contraseña?». Abre un diálogo
+que pide el correo, valida su formato y envía el evento `AuthPasswordResetRequested`.
+
+**Mensaje genérico:** *«Si el correo está registrado, recibirás un enlace para
+restablecer tu contraseña.»* Se muestra igual exista o no la cuenta:
+`FirebaseAuthRepository` ignora `user-not-found` y `InMemoryAuthRepository` responde
+igual para correos conocidos y desconocidos. Solo se informan errores que no filtran
+información (formato inválido, sin conexión, demasiados intentos).
+
+**Pruebas:** bloc (caso correcto y error) en `auth_retos_bloc_test.dart`; repositorio
+local en `in_memory_auth_repository_test.dart`; widget en `auth_retos_widget_test.dart`.
+Ninguna depende de Firebase.
+![enlace abierto](docs/img/recuperacion.png)
+
+## 8.2. Reto 2 — Perfil con nombre para mostrar (intermedio)
+**Qué hace:** el menú de la billetera tiene «Editar perfil». La barra superior muestra
+un avatar con la **inicial** y el **nombre**; el saludo de la pantalla usa el mismo nombre.
+
+**¿Qué ocurre si el nombre está vacío?** No se puede guardar hasta que ingreses un nombre.
+
+1. El formulario muestra «Escribe tu nombre.» y no permite enviar.
+2. Si un nombre vacío llegara al repositorio, este lanza
+   `AuthException(invalidDisplayName)`.
+3. El bloc emite `AuthAuthenticated(usuarioAnterior, message: ...)`: el usuario conserva
+   el nombre y la sesión.
+4. Mientras una cuenta no tenga nombre, la interfaz muestra la parte local del correo
+   (por ejemplo `nuevo` para `nuevo@unsaac.edu.pe`).
+
+**Pruebas:** el `uid` no cambia (bloc y repositorio local), nombre vacío, fallo del
+repositorio, ignorar el cambio sin sesión y un widget que verifica inicial y nombre
+antes y después de editar.
+
+## 8.3. Reto 3 — Mensajes de sesión y expiración (avanzado) 
+**Qué hace:** la app distingue cuándo el usuario **cerró** la sesión y cuándo esta
+**expiró**. Si expira, cierra las pantallas abiertas, muestra el login y un `SnackBar`
+con la acción **«Volver a iniciar sesión»**.
+
+
+**Pruebas:** bloc (expiración y cierre voluntario) y widget (aviso con acción y cierre
+voluntario sin aviso).
+
+**¿Por qué no se guarda el token en la app?**
+
+1. **Una sola fuente de verdad.** El Firebase ya administra el ID token y el
+   refresh token y los renueva solo. Guardar una copia (por ejemplo en
+   `SharedPreferences`) puede quedar desincronizada: la app creería que hay sesión
+   cuando el servidor ya la invalidó.
+2. **Seguridad.** `SharedPreferences` no está cifrado; un token ahí puede ser leído o
+   extraído de una copia de seguridad. Quien lo obtiene se hace pasar por el usuario.
+3. **No hace falta.** La interfaz solo necesita saber si hay un `AuthUser?`. El bloc
+   reacciona al stream y nunca toca el token.
+
+## 9. Lista de D2 entrega parcial
+|N° |Verificacion|cumple|
+|---|---|---|
+|1 |Registro, acceso y cierre funcionan con Firebase real o modo local |✓ |
+|2| La sesión persiste al reiniciar la app|✓ |
+| 3|AuthGate muestra login o billetera según el estado |✓|
+|4|Los errores tienen mensajes comprensibles | ✓|
+| 5|Existen pruebas del bloc y de widget |✕ |
+| 6| flutter analyze y flutter test en verde|✓ |
+| 7| README con configuración y modo local|✓ |
+|8|Sin contraseñas, tokens ni credenciales en el repositorio|✕|
 ## 9. Declaración de uso de IA
-Completa esta declaración de acuerdo con el uso real que hayas hecho:
-Declaro que utilicé [herramienta] para [consulta de documentación / revisión de errores / generación de ejemplos]. Las decisiones de diseño, la integración del código, las pruebas y la explicación del funcionamiento fueron revisadas por mí. Puedo explicar y sustentar los cambios realizados en el repositorio.
+Se utilizo IA para la revision de errores y generacion de ejemplos de los tres retos de ampliacion de la sesion 3 

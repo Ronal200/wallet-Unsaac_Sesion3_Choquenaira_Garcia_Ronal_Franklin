@@ -1,7 +1,7 @@
-
 import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
 import 'package:wallet_unsaac/features/auth/domain/failures/auth_failure.dart';
 import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/domain/rules/display_name_rules.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
@@ -9,6 +9,7 @@ class FakeAuthRepository implements AuthRepository {
     this.stream,
     this.signInResult,
     this.registerResult,
+    this.onSignOut,
   }) : _currentUser = user;
 
   AuthUser? _currentUser;
@@ -18,9 +19,17 @@ class FakeAuthRepository implements AuthRepository {
   final AuthUser? signInResult;
   final AuthUser? registerResult;
 
+  /// Se ejecuta al cerrar sesión; permite simular el `null` del stream.
+  final void Function()? onSignOut;
+
   AuthException? signInError;
   AuthException? registerError;
   AuthException? signOutError;
+  AuthException? resetError;
+  AuthException? updateNameError;
+
+  /// Correos para los que se pidió recuperación.
+  final List<String> resetEmails = <String>[];
 
   @override
   AuthUser? get currentUser => _currentUser;
@@ -73,27 +82,33 @@ class FakeAuthRepository implements AuthRepository {
     if (signOutError != null) throw signOutError!;
 
     _currentUser = null;
+    onSignOut?.call();
   }
 
-  // Recuperación de contraseña
   @override
   Future<void> sendPasswordResetEmail(String email) async {
-    // Simulación del envío de correo para pruebas.
+    if (resetError != null) throw resetError!;
+
+    resetEmails.add(email);
   }
 
-  // Actualización del nombre del usuario
   @override
-  Future<AuthUser> updateDisplayName(String displayName) async {
-    final user = _currentUser;
+  Future<AuthUser> updateDisplayName(String name) async {
+    if (updateNameError != null) throw updateNameError!;
 
-    if (user == null) {
+    final normalized = DisplayNameRules.validated(name);
+    final current = _currentUser;
+
+    if (current == null) {
       throw const AuthException(
-        AuthFailureReason.unknown,
-        AuthMessages.unknown,
+        AuthFailureReason.sessionExpired,
+        AuthMessages.sessionExpired,
       );
     }
 
-    // Aquí debemos devolver el usuario actualizado.
-    return user;
+    final updated = current.copyWith(displayName: normalized);
+    _currentUser = updated;
+
+    return updated;
   }
 }

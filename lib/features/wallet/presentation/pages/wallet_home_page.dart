@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,9 +7,11 @@ import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_state.dart';
 
+import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
-///import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
+import 'package:wallet_unsaac/features/auth/presentation/utils/auth_user_labels.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/edit_display_name_dialog.dart';
 
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
@@ -36,13 +37,21 @@ class _SeedColorOption {
 }
 
 /// Pantalla principal de Wallet UNSAAC.
+///
+/// [user] es el usuario autenticado. Es opcional para poder construir
+/// la pantalla de forma aislada en pruebas; AuthGate siempre lo entrega.
 class WalletHomePage extends StatelessWidget {
   const WalletHomePage({
     super.key,
     required this.firebaseStatus,
+    this.user,
   });
 
   final FirebaseStatus firebaseStatus;
+  final AuthUser? user;
+
+  static const String _defaultGreetingName =
+      'Ronal Franklin Choquenaira Garcia';
 
   static const List<_SeedColorOption> _seedColors = [
     _SeedColorOption(
@@ -130,6 +139,7 @@ class WalletHomePage extends StatelessWidget {
         _reload(context);
       },
       child: _MovementsView(
+        greetingName: user?.shownName ?? _defaultGreetingName,
         summary: ready.summary,
         isSaving: ready.isSaving,
         firebaseStatus: firebaseStatus,
@@ -142,6 +152,25 @@ class WalletHomePage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// Reto 2: edita el nombre para mostrar.
+  Future<void> _editProfile(BuildContext context) async {
+    final current = user;
+
+    if (current == null) return;
+
+    final name = await EditDisplayNameDialog.show(
+      context,
+      initialName: current.displayName ?? '',
+    );
+
+    if (!context.mounted) return;
+    if (name == null || name == current.displayName) return;
+
+    context.read<AuthBloc>().add(
+          AuthDisplayNameChanged(name),
+        );
   }
 
   /// Confirma y ejecuta el cierre de sesión.
@@ -180,7 +209,7 @@ class WalletHomePage extends StatelessWidget {
 
     if (confirmed == true) {
       context.read<AuthBloc>().add(
-            AuthLogoutRequested(),
+            const AuthLogoutRequested(),
           );
     }
   }
@@ -238,10 +267,7 @@ class WalletHomePage extends StatelessWidget {
               children: [
                 Text(
                   'Personalizar color',
-                  style: Theme.of(sheetContext)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -317,10 +343,65 @@ class WalletHomePage extends StatelessWidget {
     );
   }
 
+  /// Título de la barra: avatar con la inicial y nombre del usuario.
+  Widget _buildTitle(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final account = user;
+
+    return Row(
+      children: [
+        if (account != null)
+          CircleAvatar(
+            key: const Key('account_avatar'),
+            radius: 16,
+            backgroundColor: scheme.primaryContainer,
+            foregroundColor: scheme.onPrimaryContainer,
+            child: Text(
+              account.initial,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          )
+        else
+          Icon(
+            Icons.account_balance_wallet_rounded,
+            color: scheme.primary,
+          ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Wallet UNSAAC',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                ),
+              ),
+              if (account != null)
+                Text(
+                  account.shownName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final themeMode = context.watch<ThemeCubit>().state.mode;
+    final hasUser = user != null;
 
     IconData themeIcon;
     String themeTooltip;
@@ -347,22 +428,7 @@ class WalletHomePage extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(
               titleSpacing: 20,
-              title: Row(
-                children: [
-                  Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Wallet UNSAAC',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20,
-                    ),
-                  ),
-                ],
-              ),
+              title: _buildTitle(context),
               actions: [
                 IconButton(
                   tooltip: 'Personalizar color',
@@ -381,6 +447,9 @@ class WalletHomePage extends StatelessWidget {
                   icon: const Icon(Icons.more_vert),
                   onSelected: (value) {
                     switch (value) {
+                      case 'profile':
+                        _editProfile(context);
+                        break;
                       case 'clear':
                         _confirmClearMovements(context);
                         break;
@@ -389,7 +458,21 @@ class WalletHomePage extends StatelessWidget {
                         break;
                     }
                   },
+                  ///
                   itemBuilder: (context) => [
+                    if (hasUser) ...const [
+                      PopupMenuItem<String>(
+                        value: 'profile',
+                        child: Row(
+                          children: [
+                            Icon(Icons.person_outline_rounded),
+                            SizedBox(width: 12),
+                            Flexible(child: Text('Editar perfil')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuDivider(),
+                    ],
                     const PopupMenuItem<String>(
                       value: 'clear',
                       child: Row(
@@ -399,7 +482,7 @@ class WalletHomePage extends StatelessWidget {
                             color: Colors.red,
                           ),
                           SizedBox(width: 12),
-                          Text('Vaciar historial'),
+                          Flexible(child:Text('Vaciar historial')),
                         ],
                       ),
                     ),
@@ -410,7 +493,7 @@ class WalletHomePage extends StatelessWidget {
                         children: [
                           Icon(Icons.logout_rounded),
                           SizedBox(width: 12),
-                          Text('Cerrar sesión'),
+                          Flexible(child: Text('Cerrar sesión')),
                         ],
                       ),
                     ),
@@ -427,8 +510,7 @@ class WalletHomePage extends StatelessWidget {
                 buildWhen: _shouldRebuildContent,
                 builder: (context, state) {
                   return switch (state) {
-                    MovementsInitial() || MovementsLoading() =>
-                      const Center(
+                    MovementsInitial() || MovementsLoading() => const Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -438,10 +520,7 @@ class WalletHomePage extends StatelessWidget {
                           ],
                         ),
                       ),
-                    MovementsFailure(
-                      :final message,
-                      :final lastReady
-                    ) =>
+                    MovementsFailure(:final message, :final lastReady) =>
                       lastReady == null
                           ? _ErrorView(
                               message: message,
@@ -452,8 +531,7 @@ class WalletHomePage extends StatelessWidget {
                               lastReady,
                               privacyState,
                             ),
-                    MovementsReady ready =>
-                      _buildContent(
+                    MovementsReady ready => _buildContent(
                         context,
                         ready,
                         privacyState,
@@ -472,6 +550,7 @@ class WalletHomePage extends StatelessWidget {
 /// Vista principal de movimientos.
 class _MovementsView extends StatelessWidget {
   const _MovementsView({
+    required this.greetingName,
     required this.summary,
     required this.isSaving,
     required this.firebaseStatus,
@@ -480,6 +559,7 @@ class _MovementsView extends StatelessWidget {
     required this.onComingSoon,
   });
 
+  final String greetingName;
   final WalletSummary summary;
   final bool isSaving;
   final FirebaseStatus firebaseStatus;
@@ -496,9 +576,7 @@ class _MovementsView extends StatelessWidget {
 
     final movement = Movement(
       id: 'tx-${now.microsecondsSinceEpoch}',
-      title: isIncome
-          ? 'Ingreso de demostración'
-          : 'Egreso de demostración',
+      title: isIncome ? 'Ingreso de demostración' : 'Egreso de demostración',
       category: isIncome ? 'Ingreso extra' : 'Alimentación',
       amount: 150.00,
       type: type,
@@ -542,7 +620,7 @@ class _MovementsView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
         Text(
-          'Hola, Ronal Franklin Choquenaira Garcia',
+          'Hola, $greetingName',
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -555,14 +633,12 @@ class _MovementsView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-
         BalanceCard(
           summary: summary,
           hideBalance: privacyState.hidden,
           onToggleVisibility: onTogglePrivacy,
         ),
         const SizedBox(height: 20),
-
         Row(
           children: [
             Expanded(
@@ -587,7 +663,6 @@ class _MovementsView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-
         if (isSaving) ...[
           const LinearProgressIndicator(
             semanticsLabel: 'Guardando movimiento',
@@ -600,9 +675,7 @@ class _MovementsView extends StatelessWidget {
             ),
           ),
         ],
-
         const SizedBox(height: 12),
-
         Row(
           children: [
             Expanded(
@@ -622,10 +695,8 @@ class _MovementsView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-
         const _FilterBar(),
         const SizedBox(height: 12),
-
         _MovementList(
           hideAmount: privacyState.hidden,
           onEdit: (movement) {
@@ -635,12 +706,9 @@ class _MovementsView extends StatelessWidget {
             _deleteMovement(context, movement);
           },
         ),
-
         const SizedBox(height: 12),
-
         FirebaseStatusCard(status: firebaseStatus),
         const SizedBox(height: 16),
-
         Center(
           child: Text(
             'Datos de demostración · Wallet UNSAAC 1.0.0',
@@ -661,8 +729,7 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocSelector<MovementsBloc, MovementsState, MovementFilter>(
-      selector: (state) =>
-          state.lastKnownReady?.filter ?? MovementFilter.all,
+      selector: (state) => state.lastKnownReady?.filter ?? MovementFilter.all,
       builder: (context, filter) {
         return SizedBox(
           width: double.infinity,
@@ -710,8 +777,7 @@ class _MovementList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocSelector<MovementsBloc, MovementsState, MovementsReady?>(
-      selector: (state) =>
-          state.lastKnownReady?.copyWith(isSaving: false),
+      selector: (state) => state.lastKnownReady?.copyWith(isSaving: false),
       builder: (context, ready) {
         if (ready == null || ready.summary.isEmpty) {
           return const _EmptyMovements();
